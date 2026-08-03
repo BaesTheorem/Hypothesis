@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Hypothesis — a game of secret rules</title>
+<meta name="description" content="Three numbers follow a secret rule. Run experiments, then prove you've cracked it. The rule is simpler than you think. New puzzle daily.">
+<meta property="og:title" content="Hypothesis — can you find the secret rule?">
+<meta property="og:description" content="Run experiments on triples of numbers to uncover a hidden rule — then pass the exam. Beware your own confirmation bias. New puzzle daily.">
+<link href="fonts/fonts.css" rel="stylesheet">
+<style>
+:root{
+  --paper:#f5efe2;
+  --paper-hi:#fbf7ec;
+  --grid:rgba(29,52,74,.07);
+  --ink:#1d3040;
+  --ink-soft:#4a5c6b;
+  --ink-faint:#8d9aa5;
+  --verm:#d43d2a;
+  --good:#2f7d4f;
+  --band:rgba(29,48,64,.12);
+  --serif:"Fraunces",Georgia,serif;
+  --mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{height:100%}
+body{
+  min-height:100%;
+  font-family:var(--serif);
+  color:var(--ink);
+  background-color:var(--paper);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size:24px 24px;
+  display:flex;flex-direction:column;align-items:center;
+  padding:0 16px 48px;
+  overflow-x:hidden;
+}
+.sheet{width:100%;max-width:560px}
+
+/* ---------- masthead ---------- */
+header{
+  text-align:center;
+  padding:26px 0 10px;
+  border-bottom:3px double var(--ink);
+  margin-bottom:6px;
+}
+h1{
+  font-weight:900;font-size:clamp(36px,10vw,54px);
+  letter-spacing:.02em;line-height:.95;
+  font-variation-settings:"opsz" 144;
+}
+h1 .q{color:var(--verm)}
+.tagline{
+  font-family:var(--mono);font-size:12px;color:var(--ink-soft);
+  margin-top:8px;letter-spacing:.04em;
+}
+.dateline{
+  font-family:var(--mono);font-size:11px;color:var(--ink-faint);
+  display:flex;justify-content:space-between;
+  padding:6px 2px 0;letter-spacing:.05em;text-transform:uppercase;
+}
+
+/* ---------- intro ---------- */
+.rules{margin:22px 0 0;font-size:16.5px;line-height:1.55}
+.rules p{margin-bottom:12px}
+.rules .k{font-family:var(--mono);font-size:.85em;background:var(--band);padding:1px 5px;border-radius:3px;white-space:nowrap}
+.startbtn{margin-top:20px}
+
+/* ---------- section labels ---------- */
+.seclbl{
+  font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--ink-soft);margin:22px 0 8px;display:flex;align-items:center;gap:10px;
+}
+.seclbl::after{content:"";flex:1;height:1px;background:rgba(29,48,64,.25)}
+
+/* ---------- specimens ---------- */
+.specimens{display:flex;gap:10px;flex-wrap:wrap}
+.spec{
+  flex:1;min-width:120px;
+  background:var(--paper-hi);border:1.5px solid var(--ink);
+  box-shadow:3px 3px 0 rgba(29,48,64,.14);
+  padding:12px 8px 9px;text-align:center;position:relative;
+}
+.spec .trip{font-family:var(--mono);font-size:20px;font-weight:700;letter-spacing:.02em}
+.spec .lab{
+  font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;color:var(--good);
+  margin-top:6px;text-transform:uppercase;
+}
+.spec::before{
+  content:attr(data-tag);position:absolute;top:-9px;left:8px;
+  font-family:var(--mono);font-size:9px;letter-spacing:.1em;color:var(--ink-soft);
+  background:var(--paper);padding:0 5px;
+}
+
+/* ---------- bench ---------- */
+.bench{
+  background:var(--paper-hi);border:1.5px solid var(--ink);
+  box-shadow:4px 4px 0 rgba(29,48,64,.14);
+  padding:16px;
+}
+.benchrow{display:flex;gap:10px;align-items:stretch}
+.benchrow input{
+  width:0;flex:1;min-width:52px;
+  font-family:var(--mono);font-size:24px;font-weight:700;text-align:center;
+  border:none;border-bottom:2px solid var(--ink);background:transparent;color:var(--ink);
+  padding:6px 2px;border-radius:0;
+}
+.benchrow input:focus{outline:none;border-bottom-color:var(--verm)}
+.benchrow input::placeholder{color:var(--ink-faint);font-weight:400}
+.benchrow button{width:auto;flex:1.4;padding:10px 8px;font-size:13px}
+.benchnote{
+  font-family:var(--mono);font-size:11px;color:var(--ink-soft);
+  margin-top:10px;display:flex;justify-content:space-between;
+}
+.benchnote .warn{color:var(--verm)}
+.palette{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.palette button.pal{
+  flex:0 0 44px;width:44px;height:44px;padding:0;font-size:22px;line-height:1;
+  background:var(--paper);border:1.5px solid var(--ink);
+  box-shadow:2px 2px 0 rgba(29,48,64,.18);
+}
+.tray{display:flex;gap:8px}
+.trayslot{
+  width:46px;height:46px;border:1.5px dashed var(--ink-soft);
+  display:flex;align-items:center;justify-content:center;font-size:24px;background:var(--paper-hi);
+}
+.examtrip.word{font-size:32px;letter-spacing:.04em}
+
+/* ---------- log ---------- */
+.log{margin-top:2px}
+.logrow{
+  display:flex;align-items:baseline;gap:12px;
+  font-family:var(--mono);font-size:15px;
+  padding:7px 2px;border-bottom:1px dashed rgba(29,48,64,.25);
+  animation:rise .25s ease-out;
+}
+.logrow .idx{font-size:10px;color:var(--ink-faint);width:20px;flex:none}
+.logrow .mk{font-weight:700;width:18px;flex:none}
+.logrow .trip{font-weight:700;flex:1}
+.logrow .f{color:var(--good)} .logrow .b{color:var(--verm)}
+.logrow .res{font-weight:700;font-size:12px;letter-spacing:.1em}
+.logempty{
+  font-family:var(--mono);font-size:12px;color:var(--ink-faint);
+  padding:14px 2px;line-height:1.6;
+}
+
+/* ---------- exam ---------- */
+.examcard{
+  background:var(--paper-hi);border:1.5px solid var(--ink);
+  box-shadow:4px 4px 0 rgba(29,48,64,.14);
+  padding:26px 18px 20px;text-align:center;position:relative;
+}
+.examcard::before{content:"";position:absolute;inset:5px;border:1px solid rgba(29,48,64,.18);pointer-events:none}
+.examtrip{font-family:var(--mono);font-size:44px;font-weight:700;letter-spacing:.01em}
+.examq{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft);margin-top:8px}
+.exambtns{display:flex;gap:12px;margin-top:18px}
+.exambtns .fits{background:var(--good)}
+.exambtns .breaks{background:var(--verm)}
+.dots{display:flex;gap:7px;justify-content:center;margin-top:16px}
+.dot{width:9px;height:9px;border:1.5px solid var(--ink);border-radius:50%;background:transparent}
+.dot.done{background:var(--ink)}
+.dot.cur{background:var(--verm);border-color:var(--verm)}
+.hypoinput{
+  width:100%;font-family:var(--mono);font-size:14px;color:var(--ink);
+  border:1.5px dashed var(--ink-soft);background:transparent;padding:10px 12px;margin-top:8px;
+}
+.hypoinput:focus{outline:none;border-color:var(--verm)}
+
+/* ---------- buttons ---------- */
+button{
+  font-family:var(--mono);font-size:15px;font-weight:700;letter-spacing:.08em;
+  text-transform:uppercase;
+  background:var(--ink);color:var(--paper-hi);
+  border:none;padding:15px 26px;cursor:pointer;width:100%;
+  box-shadow:4px 4px 0 rgba(29,48,64,.25);
+  transition:transform .08s ease, box-shadow .08s ease;
+}
+button:active{transform:translate(3px,3px);box-shadow:1px 1px 0 rgba(29,48,64,.25)}
+button.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--ink);box-shadow:none}
+button:disabled{opacity:.4;cursor:default}
+.btnrow{display:flex;gap:12px;margin-top:18px}
+
+/* ---------- reveal ---------- */
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.stamp{
+  display:inline-block;font-family:var(--mono);font-weight:700;font-size:22px;
+  letter-spacing:.12em;padding:7px 18px;border:3px solid;
+  transform:rotate(-2deg);
+  animation:stampin .3s cubic-bezier(.2,2.2,.5,1) both;
+}
+@keyframes stampin{from{opacity:0;transform:rotate(-2deg) scale(1.7)}to{opacity:1;transform:rotate(-2deg) scale(1)}}
+.stamp.good{color:var(--good);border-color:var(--good)}
+.stamp.mid{color:var(--ink);border-color:var(--ink)}
+.stamp.bad{color:var(--verm);border-color:var(--verm)}
+.reveal{text-align:center;margin-top:24px}
+.therule{
+  margin-top:18px;font-size:clamp(20px,5.4vw,26px);font-weight:600;line-height:1.3;
+  font-variation-settings:"opsz" 60;
+}
+.therule b{color:var(--verm);font-weight:900}
+.yourhypo{
+  margin-top:10px;font-family:var(--mono);font-size:12.5px;color:var(--ink-soft);line-height:1.6;
+}
+.examrows{margin-top:20px;text-align:left;border-top:1.5px solid var(--ink)}
+.examrow{
+  display:flex;gap:10px;align-items:baseline;
+  padding:8px 2px;border-bottom:1px solid rgba(29,48,64,.15);
+  font-family:var(--mono);font-size:13.5px;
+}
+.examrow .res{font-weight:700;flex:none;width:18px}
+.examrow .res.h{color:var(--good)} .examrow .res.m{color:var(--verm)}
+.examrow .trip{font-weight:700;flex:1}
+.examrow .truth{color:var(--ink-soft);font-size:11.5px}
+.examrow .trapmark{color:var(--verm);font-size:10px;letter-spacing:.08em}
+.labreport{
+  margin-top:22px;text-align:left;
+  background:var(--paper-hi);border:1.5px solid var(--ink);
+  box-shadow:4px 4px 0 rgba(29,48,64,.14);
+  padding:16px 18px;
+}
+.labreport h3{
+  font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--ink-soft);margin-bottom:10px;
+}
+.labreport p{font-size:15.5px;line-height:1.5;margin-bottom:8px}
+.labreport p:last-child{margin-bottom:0}
+.labreport .badge{font-family:var(--mono);font-weight:700}
+.sharenote{font-family:var(--mono);font-size:12px;color:var(--good);margin-top:10px;min-height:16px;text-align:center}
+.donebox{
+  margin:22px 0 4px;text-align:center;
+  background:var(--paper-hi);border:1.5px solid var(--ink);
+  box-shadow:4px 4px 0 rgba(29,48,64,.14);
+  padding:20px 16px 16px;
+}
+.donemarks{font-family:var(--mono);font-size:22px;letter-spacing:4px;margin-top:14px}
+.donetext{font-family:var(--mono);font-size:12.5px;color:var(--ink-soft);margin-top:8px;line-height:1.7}
+.nextrule{font-family:var(--mono);font-size:12px;color:var(--ink-soft);margin-top:16px;text-align:center}
+footer{
+  margin-top:34px;font-family:var(--mono);font-size:11px;color:var(--ink-faint);
+  text-align:center;line-height:1.8;letter-spacing:.03em;
+}
+footer a{color:var(--ink-soft)}
+.hidden{display:none!important}
+</style>
+</head>
+<body><div id="slutconBanner" style="position:relative;z-index:9998;background:#ff2d8e;color:#fff;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:13px;font-weight:600;text-align:center;padding:8px 14px;line-height:1.4"><a href="https://slutcon.com" target="_blank" rel="noopener" style="color:#fff;text-decoration:underline;text-underline-offset:2px">come to slutcon</a><button aria-label="Dismiss" style="display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;margin-left:10px;background:rgba(0,0,0,.2);border:0;color:#fff;width:22px;height:22px;border-radius:50%;font-size:16px;line-height:1;cursor:pointer;padding:0" onclick="try{localStorage.setItem('slutcon_banner_v1','1')}catch(e){}var b=document.getElementById('slutconBanner');if(b)b.remove();">&times;</button></div><script>try{if(localStorage.getItem('slutcon_banner_v1')){var _b=document.getElementById('slutconBanner');if(_b)_b.remove();}}catch(e){}</script>
+<div class="sheet">
+  <header>
+    <h1>HYPOTHESIS<span class="q">?</span></h1>
+    <div class="tagline">a game of secret rules &amp; scientific method</div>
+  </header>
+  <div class="dateline"><span id="edition">Daily puzzle</span><span id="streak"></span></div>
+
+  <!-- intro -->
+  <section id="intro">
+    <div class="donebox hidden" id="donebox">
+      <span class="stamp good" id="donestamp">✓ COMPLETE</span>
+      <div class="donemarks" id="donemarks"></div>
+      <div class="donetext" id="donetext"></div>
+      <div class="btnrow"><button id="doneshare">Copy score to share</button></div>
+      <div class="sharenote" id="donenote"></div>
+    </div>
+    <div class="rules">
+      <p>There is a <b>secret rule</b>. Some days it governs triples of numbers (1&ndash;99), some days letters or emoji &mdash; some days single words. You get three specimens that <b>fit the rule</b> &mdash; and a lab bench to test anything you can dream up.</p>
+      <p>When you think you&rsquo;ve cracked it, take the exam: judge <span class="k">8 unseen cases</span>, fits or breaks. No feedback until the end.</p>
+      <p>A warning from 1960: the rule is almost always <b>simpler than it looks</b>. The specimens are chosen to mislead you &mdash; and testing only triples you expect to <i>fit</i> is how everyone fails.</p>
+    </div>
+    <button id="startbtn" class="startbtn">Enter the lab →</button>
+  </section>
+
+  <!-- lab -->
+  <section id="lab" class="hidden">
+    <div class="seclbl">Specimens — all three fit the rule</div>
+    <div class="specimens" id="specimens"></div>
+
+    <div class="seclbl" id="benchlbl">Lab bench — test a triple</div>
+    <div class="bench">
+      <div class="benchrow" id="benchinputs">
+        <input id="n1" type="number" inputmode="numeric" min="1" max="99" placeholder="?">
+        <input id="n2" type="number" inputmode="numeric" min="1" max="99" placeholder="?">
+        <input id="n3" type="number" inputmode="numeric" min="1" max="99" placeholder="?">
+        <button id="testbtn">Test&nbsp;it</button>
+      </div>
+      <div id="emojibench" class="hidden">
+        <div class="benchrow" style="align-items:center">
+          <div class="tray"><span class="trayslot" id="slot0"></span><span class="trayslot" id="slot1"></span><span class="trayslot" id="slot2"></span></div>
+          <button id="delbtn" class="ghost" style="flex:0 0 52px;padding:10px 0">⌫</button>
+          <button id="testbtn2" style="flex:1;padding:10px 8px;font-size:13px">Test&nbsp;it</button>
+        </div>
+        <div class="palette" id="palette"></div>
+      </div>
+      <div class="benchnote"><span id="probesleft">12 experiments left</span><span id="benchwarn" class="warn"></span></div>
+    </div>
+
+    <div class="seclbl">Lab log</div>
+    <div class="log" id="log"><div class="logempty" id="logempty">Nothing tested yet. Most people only test triples they expect to FIT.<br>Real scientists try to break their own theory.</div></div>
+
+    <div class="btnrow"><button id="exambtn" class="ghost">I know the rule — take the exam →</button></div>
+  </section>
+
+  <!-- pre-exam hypothesis -->
+  <section id="hypo" class="hidden">
+    <div class="seclbl">Before the exam — state your hypothesis</div>
+    <input class="hypoinput" id="hypotext" maxlength="120" placeholder="I think the rule is… (optional, for your own reckoning)">
+    <div class="btnrow">
+      <button id="backbtn" class="ghost">← Back to bench</button>
+      <button id="beginexam">Begin exam</button>
+    </div>
+  </section>
+
+  <!-- exam -->
+  <section id="exam" class="hidden">
+    <div class="seclbl">Exam — <span id="examno">1</span> of 8 · no feedback until the end</div>
+    <div class="examcard">
+      <div class="examtrip" id="examtrip">3 · 5 · 8</div>
+      <div class="examq">does this fit the rule?</div>
+      <div class="exambtns">
+        <button class="fits" id="fitsbtn">✓ Fits</button>
+        <button class="breaks" id="breaksbtn">✗ Breaks</button>
+      </div>
+      <div class="dots" id="dots"></div>
+    </div>
+  </section>
+
+  <!-- reveal -->
+  <section id="final" class="hidden">
+    <div class="reveal">
+      <span class="stamp" id="stamp">7/8</span>
+      <div class="therule" id="therule"></div>
+      <div class="yourhypo" id="yourhypo"></div>
+      <div class="examrows" id="examrows"></div>
+      <div class="labreport">
+        <h3>Lab report</h3>
+        <div id="reportbody"></div>
+      </div>
+      <div class="btnrow"><button id="sharebtn">Copy score to share</button></div>
+      <div class="sharenote" id="sharenote"></div>
+      <div class="nextrule" id="nextrule"></div>
+    </div>
+  </section>
+
+  <footer>
+    After Peter Wason&rsquo;s 1960 &ldquo;2-4-6&rdquo; experiment, in which almost everyone<br>
+    confidently announced the wrong rule · <a href="/">more games &amp; surveys at aella.lol</a>
+  </footer>
+</div>
+
+<script>
+/* ==================== DOMAINS ==================== */
+const AZ="ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const isVow=ch=>"AEIOUaeiou".includes(ch);
+const nVow=w=>[...w].filter(isVow).length;
+/* word corpus for exam sampling (probing accepts ANY typed word — the rule is about strings) */
+const WORDS=[
+"cheese","sleep","coffee","sweet","green","three","wheel","queen","speed","agree","street","tree","free","deep","keep","week","seed","teen","sheet","cheek","greet","fleet","breeze",
+"ball","tall","small","happy","sunny","summer","dinner","pool","book","letter","better","little","bottle","apple","pizza","berry","cherry","hello","yellow","puppy","jazz","bubble","giggle","mirror","carrot","rabbit","button","cotton","pepper","glass","grass","class","dress","press","cliff","staff","skill","spell","still","pillow","cattle","grill","jelly","funny","penny","bunny","hobby","foggy","fluffy","well","hill","bell","doll","fuzz","mess","boss","kiss","buzz","egg","add","odd","inn",
+"level","radar","rotor","kayak","civic","madam","noon","deed","peep","stats","tenet","solos","refer","sees","eye","pop","dad","mom","gag","gig","wow","dud","pup","tot","sis",
+"arena","aroma","area","trust","gang","comic","tacit","blurb","gong","trout","tenant","sails","spans","series",
+"audio","ocean","beauty","radio","piano","video","meadow","cookie","easier",
+"banana","tomato","potato","camera","animal","avocado","elegant",
+"image","olive","eagle","uncle","ivory","oasis","elbow","amber","ideal","idea","echo","event","orbit","island",
+"act","aim","ant","art","bet","boy","cry","dry","fly","hot","low","mop","now","dot","fit","ghost","lost","most","hint","know","chips","forty","glory","empty","first",
+"river","rock","rain","red","road","rice","rare","rich","ring","rose","rapid","robot","round",
+"car","horse","bird","forest","grape","train","chair","north","story",
+"wagon","night","light","guitar","school","spring","youth","gym","jump","fish","gift",
+"cat","dog","pig","cow","hen","fox","bat","rat","owl","bee","elk","ape","yak","sun","run","fun","hat","map","pen","cup","box","kid","leg","arm","ear","jaw","hip","rib","lip","toe","gem","ice","sky","tax","van","web","zip","oak","elm","fig","nut","pea","ham","jam","tea","pot","pan","cap","bus","jet","bed","rug","mat","log","key","sit","hug",
+"house","world","music","dance","table","cloud","stone","water","paper","money","dream","heart","beach","bread","brain","child","clock","drink","earth","field","fruit","heavy","hotel","juice","knife","laugh","lemon","month","mouse","mouth","paint","party","peace","phone","photo","pilot","plane","plant","plate","quiet","right","salad","sheep","shirt","shoes","short","sight","simple","sister","smile","snake","sound","south","space","speak","sport","stand","star","start","store","storm","sugar","teach","thing","think","tiger","today","tooth","touch","truck","voice","watch","white","whole","woman","young"
+];
+/* the "spells an English word" rule judges ANY typed/assembled probe, so it needs a full
+   3-letter dictionary — the exam corpus above is far too small to grade arbitrary words */
+const DICT3="ace act add ado age ago aid ail aim air ale all amp and ant any ape app apt arc are ark arm art ash ask ate awe axe aye bad bag ban bar bat bay bed bee beg bet bib bid big bin bit boa bob bog boo bot bow box boy bra bud bug bum bun bus but buy bye cab cad can cap car cat caw cob cod cog con coo cop cot cow coy cry cub cue cup cur cut dab dad dam day den dew did die dig dim din dip doe dog don dot dry dub dud due dug duo dye ear eat ebb eel egg ego elf elk elm emu end era eve ewe eye fad fan far fat fax fed fee fez few fib fig fin fir fit fix flu fly fob foe fog for fox fry fun fur gag gal gap gas gay gel gem get gig gin gnu gob god goo got gum gun gut guy gym had hag ham has hat hay hem hen her hew hex hey hid him hip his hit hoe hog hop hot how hub hue hug hum hut ice icy ill imp ink inn ion ire irk its ivy jab jag jam jar jaw jay jet jig job jog jot joy jug jut keg ken key kid kin kit lab lad lag lap law lax lay led leg let lid lie lip lit lob log lot low lug lye mad man map mar mat maw may men met mid mix mob mod mom moo mop mow mud mug mum nab nag nap net new nib nil nip nit nod nor not now nun nut oaf oak oar oat odd ode off oft ohm oil old one opt orb ore our out owe owl own pad pal pan par pat paw pay pea peg pen pep per pet pew pie pig pin pit ply pod pop pot pox pro pry pub pug pun pup pus put rag ram ran rap rat raw ray red rib rid rig rim rip rob rod roe rot row rub rue rug rum run rut rye sad sag sap sat saw say sea see set sew sex she shy sin sip sir sis sit six ski sky sly sob sod son sow soy spa spy sty sub sue sum sun tab tad tag tan tap tar tax tea ten the thy tic tie tin tip toe ton too top tot tow toy try tub tug tut two ugh urn use van vat vet vex via vie vow wad wag war was wax way web wed wee wet who why wig win wit woe wok won woo wow wry yak yam yap yaw yen yes yet yew yin yip you yum zag zap zen zig zip zit zoo".split(" ");
+const WORD3=new Set([...DICT3,...WORDS.filter(w=>w.length===3)]);
+const ANIMAL3=new Set(["cat","dog","pig","cow","hen","fox","bat","rat","owl","ant","bee","elk","ape","yak"]);
+/* emoji palette (the full domain — exam cases and your experiments both draw from it) */
+const PAL=["🐶","🐱","🦁","🐟","🐸","🍕","🍎","🍌","🍒","🥦","🍩","🌵","🌸","🌳","🌻","😀","😡","😱","⚽","🎲","🚗","🔑","⭐","🌙"];
+const ANI=new Set(["🐶","🐱","🦁","🐟","🐸"]),FOODE=new Set(["🍕","🍎","🍌","🍒","🥦","🍩"]),
+      PLANTE=new Set(["🌵","🌸","🌳","🌻"]),FACEE=new Set(["😀","😡","😱"]),
+      GREENE=new Set(["🐸","🥦","🌵","🌳"]);
+const eCat=e=>ANI.has(e)?"animal":FOODE.has(e)?"food":PLANTE.has(e)?"plant":FACEE.has(e)?"face":"object";
+
+/* ==================== RULE POOL ==================== */
+/* Each rule: plain-language desc, predicate, a stricter/shifted decoy the specimens
+   also satisfy (the trap), decoyDesc for the reveal, and 3 hand-picked specimens.
+   type: undefined = number triples, "let" = letter triples, "word" = single words, "emo" = emoji triples. */
+const RULES=[
+{desc:"Each number is bigger than the one before.",pred:(a,b,c)=>a<b&&b<c,decoy:(a,b,c)=>a<b&&b-a===c-b,decoyDesc:"evenly spaced, going up",ex:[[2,4,6],[10,20,30],[5,15,25]]},
+{desc:"All three numbers are even.",pred:(a,b,c)=>a%2===0&&b%2===0&&c%2===0,decoy:(a,b,c)=>a%2===0&&b%2===0&&c%2===0&&a<b&&b<c,decoyDesc:"even numbers going up",ex:[[2,6,12],[4,8,20],[10,24,68]]},
+{desc:"The three numbers add up to an even number.",pred:(a,b,c)=>(a+b+c)%2===0,decoy:(a,b,c)=>a%2===0&&b%2===0&&c%2===0,decoyDesc:"all even",ex:[[2,4,8],[6,10,2],[12,4,6]]},
+{desc:"The last number is the sum of the first two.",pred:(a,b,c)=>a+b===c,decoy:(a,b,c)=>a<b&&a+b===c,decoyDesc:"going up, and the last is the sum of the first two",ex:[[3,5,8],[10,20,30],[4,9,13]]},
+{desc:"All three numbers are 50 or less.",pred:(a,b,c)=>a<=50&&b<=50&&c<=50,decoy:(a,b,c)=>a<=9&&b<=9&&c<=9,decoyDesc:"all single digits",ex:[[3,7,9],[1,5,8],[2,2,6]]},
+{desc:"At least one of the numbers is even.",pred:(a,b,c)=>a%2===0||b%2===0||c%2===0,decoy:(a,b,c)=>a%2===0&&b%2===0&&c%2===0,decoyDesc:"all even",ex:[[2,4,10],[6,6,8],[20,14,2]]},
+{desc:"All three numbers are different.",pred:(a,b,c)=>a!==b&&b!==c&&a!==c,decoy:(a,b,c)=>a<b&&b<c,decoyDesc:"different and increasing",ex:[[1,2,3],[4,7,19],[5,30,60]]},
+{desc:"The biggest and smallest numbers are at least 10 apart.",pred:(a,b,c)=>Math.max(a,b,c)-Math.min(a,b,c)>=10,decoy:(a,b,c)=>a<b&&b<c,decoyDesc:"increasing",ex:[[2,15,30],[1,11,99],[5,20,21]]},
+{desc:"The middle number is the biggest.",pred:(a,b,c)=>b>a&&b>c,decoy:(a,b,c)=>a===c&&b>a,decoyDesc:"a symmetric peak — same number on both ends",ex:[[3,9,3],[10,50,10],[7,20,7]]},
+{desc:"One of the numbers is a 7.",pred:(a,b,c)=>a===7||b===7||c===7,decoy:(a,b,c)=>(a===7||b===7||c===7)&&a%2===1&&b%2===1&&c%2===1,decoyDesc:"a 7 among all-odd numbers",ex:[[7,3,9],[1,7,5],[7,7,11]]},
+{desc:"The three numbers add up to 30 or less.",pred:(a,b,c)=>a+b+c<=30,decoy:(a,b,c)=>a<=9&&b<=9&&c<=9,decoyDesc:"all single digits",ex:[[3,5,9],[2,8,8],[1,4,6]]},
+{desc:"Exactly two of the numbers are equal.",pred:(a,b,c)=>(a===b)+(b===c)+(a===c)===1,decoy:(a,b,c)=>a===b&&b!==c,decoyDesc:"the FIRST two are equal",ex:[[5,5,9],[12,12,40],[8,8,1]]},
+{desc:"The numbers are all even or all odd (same parity).",pred:(a,b,c)=>a%2===b%2&&b%2===c%2,decoy:(a,b,c)=>a%2===1&&b%2===1&&c%2===1,decoyDesc:"all odd",ex:[[3,7,11],[1,9,15],[5,5,23]]},
+{desc:"Each number is smaller than the one before.",pred:(a,b,c)=>a>b&&b>c,decoy:(a,b,c)=>a-b===1&&b-c===1,decoyDesc:"counting down by exactly 1",ex:[[9,8,7],[30,29,28],[15,14,13]]},
+{desc:"The three numbers add up to a multiple of 10.",pred:(a,b,c)=>(a+b+c)%10===0,decoy:(a,b,c)=>a%10===0&&b%10===0&&c%10===0,decoyDesc:"all multiples of 10",ex:[[10,20,30],[20,40,40],[10,10,10]]},
+{desc:"The numbers are in order — going up or going down.",pred:(a,b,c)=>(a<=b&&b<=c)||(a>=b&&b>=c),decoy:(a,b,c)=>a<b&&b<c,decoyDesc:"going up",ex:[[2,5,9],[10,40,70],[1,50,99]]},
+{desc:"At least one number is 90 or higher.",pred:(a,b,c)=>a>=90||b>=90||c>=90,decoy:(a,b,c)=>a===99||b===99||c===99,decoyDesc:"contains a 99",ex:[[99,3,10],[4,99,2],[99,98,1]]},
+{desc:"All three numbers are multiples of 5.",pred:(a,b,c)=>a%5===0&&b%5===0&&c%5===0,decoy:(a,b,c)=>a%10===0&&b%10===0&&c%10===0,decoyDesc:"all multiples of 10",ex:[[10,20,40],[30,50,80],[20,60,90]]},
+{desc:"All three numbers are single digits.",pred:(a,b,c)=>a<=9&&b<=9&&c<=9,decoy:(a,b,c)=>a<=5&&b<=5&&c<=5,decoyDesc:"all 5 or less",ex:[[1,3,5],[2,2,4],[1,4,5]]},
+{desc:"The first number is the smallest.",pred:(a,b,c)=>a<b&&a<c,decoy:(a,b,c)=>a<b&&b<c,decoyDesc:"increasing",ex:[[2,5,9],[3,10,40],[1,98,99]]},
+{desc:"The three numbers add up to more than 100.",pred:(a,b,c)=>a+b+c>100,decoy:(a,b,c)=>a>=30&&b>=30&&c>=30,decoyDesc:"all 30 or higher",ex:[[40,50,60],[90,80,70],[35,45,55]]},
+{desc:"Exactly one of the numbers is odd.",pred:(a,b,c)=>(a%2)+(b%2)+(c%2)===1,decoy:(a,b,c)=>a%2===0&&b%2===0&&c%2===1,decoyDesc:"odd number in the last spot",ex:[[2,4,7],[10,20,3],[6,8,1]]},
+{desc:"None of the numbers ends in 0.",pred:(a,b,c)=>a%10!==0&&b%10!==0&&c%10!==0,decoy:(a,b,c)=>a%2===1&&b%2===1&&c%2===1,decoyDesc:"all odd",ex:[[3,7,9],[11,15,1],[5,21,33]]},
+{desc:"The middle number is the sum of the outer two.",pred:(a,b,c)=>a+c===b,decoy:(a,b,c)=>b>a&&b>c,decoyDesc:"the middle number is simply the biggest",ex:[[3,10,7],[20,50,30],[40,90,50]]},
+{desc:"At least two of the numbers are equal.",pred:(a,b,c)=>a===b||b===c||a===c,decoy:(a,b,c)=>a===b&&b===c,decoyDesc:"all three equal",ex:[[4,4,4],[9,9,9],[20,20,20]]},
+{desc:"The first number is even.",pred:(a,b,c)=>a%2===0,decoy:(a,b,c)=>a%2===0&&b%2===0&&c%2===0,decoyDesc:"all even",ex:[[2,6,10],[4,4,8],[6,12,20]]},
+{desc:"The first two numbers add up to more than the third.",pred:(a,b,c)=>a+b>c,decoy:(a,b,c)=>a<b&&b<c,decoyDesc:"increasing",ex:[[5,6,7],[10,20,25],[20,30,40]]},
+{desc:"At least one number is a multiple of 10.",pred:(a,b,c)=>a%10===0||b%10===0||c%10===0,decoy:(a,b,c)=>c%10===0,decoyDesc:"the LAST number is a multiple of 10",ex:[[3,7,10],[12,5,40],[9,9,90]]},
+{desc:"All three numbers are double digits (10 or higher).",pred:(a,b,c)=>a>=10&&b>=10&&c>=10,decoy:(a,b,c)=>a>=20&&b>=20&&c>=20,decoyDesc:"all 20 or higher",ex:[[25,40,60],[31,22,87],[45,90,28]]},
+{desc:"The three numbers add up to exactly 100.",pred:(a,b,c)=>a+b+c===100,decoy:(a,b,c)=>a%5===0&&b%5===0&&c%5===0,decoyDesc:"all multiples of 5",ex:[[10,20,70],[50,25,25],[5,90,5]]},
+{desc:"The last number is bigger than the first.",pred:(a,b,c)=>c>a,decoy:(a,b,c)=>a<b&&b<c,decoyDesc:"increasing all the way",ex:[[2,5,9],[10,30,50],[1,2,3]]},
+{desc:"All three numbers are odd.",pred:(a,b,c)=>a%2===1&&b%2===1&&c%2===1,decoy:(a,b,c)=>a%2===1&&b%2===1&&c%2===1&&a<b&&b<c,decoyDesc:"odd and increasing",ex:[[3,5,7],[11,13,17],[1,21,45]]},
+{desc:"The second number is double the first.",pred:(a,b,c)=>b===2*a,decoy:(a,b,c)=>b===2*a&&c===2*b,decoyDesc:"each number is double the previous",ex:[[2,4,8],[5,10,20],[3,6,12]]},
+{desc:"The biggest number is even.",pred:(a,b,c)=>Math.max(a,b,c)%2===0,decoy:(a,b,c)=>a%2===0&&b%2===0&&c%2===0,decoyDesc:"all even",ex:[[2,6,8],[12,4,20],[10,30,44]]},
+/* ---------- letters ---------- */
+{type:"let",desc:"The letters are in alphabetical order.",pred:(a,b,c)=>a<b&&b<c,decoy:(a,b,c)=>b.charCodeAt(0)-a.charCodeAt(0)===1&&c.charCodeAt(0)-b.charCodeAt(0)===1,decoyDesc:"three consecutive letters (like C·D·E)",ex:[["C","D","E"],["M","N","O"],["R","S","T"]]},
+{type:"let",desc:"All three letters are vowels.",pred:(a,b,c)=>isVow(a)&&isVow(b)&&isVow(c),decoy:(a,b,c)=>isVow(a)&&isVow(b)&&isVow(c)&&a<b&&b<c,decoyDesc:"vowels in alphabetical order",ex:[["A","E","I"],["A","I","U"],["E","I","O"]]},
+{type:"let",desc:"All three letters are consonants.",pred:(a,b,c)=>!isVow(a)&&!isVow(b)&&!isVow(c),decoy:(a,b,c)=>!isVow(a)&&!isVow(b)&&!isVow(c)&&a<b&&b<c,decoyDesc:"consonants in alphabetical order",ex:[["B","F","K"],["C","G","M"],["D","H","S"]]},
+{type:"let",desc:"At least one of the letters is a vowel.",pred:(a,b,c)=>isVow(a)||isVow(b)||isVow(c),decoy:(a,b,c)=>!isVow(a)&&isVow(b)&&!isVow(c),decoyDesc:"a vowel in the middle, consonants outside",ex:[["B","A","T"],["C","O","W"],["D","I","G"]]},
+{type:"let",desc:"At least two of the letters are the same.",pred:(a,b,c)=>a===b||b===c||a===c,decoy:(a,b,c)=>a===b&&b===c,decoyDesc:"all three the same",ex:[["A","A","A"],["M","M","M"],["X","X","X"]]},
+{type:"let",desc:"All three letters come from the first half of the alphabet (A–M).",pred:(a,b,c)=>a<="M"&&b<="M"&&c<="M",decoy:(a,b,c)=>a<="F"&&b<="F"&&c<="F",decoyDesc:"all from A–F",ex:[["A","C","F"],["B","D","E"],["C","A","B"]]},
+{type:"let",desc:"All three letters are different.",pred:(a,b,c)=>a!==b&&b!==c&&a!==c,decoy:(a,b,c)=>a<b&&b<c,decoyDesc:"in alphabetical order",ex:[["A","B","C"],["D","J","X"],["E","M","Z"]]},
+{type:"let",desc:"The three letters spell an English word.",pred:(a,b,c)=>WORD3.has((a+b+c).toLowerCase()),decoy:(a,b,c)=>ANIMAL3.has((a+b+c).toLowerCase()),decoyDesc:"they spell an ANIMAL",ex:[["C","A","T"],["D","O","G"],["F","O","X"]]},
+{type:"let",desc:"The letters are in reverse alphabetical order.",pred:(a,b,c)=>a>b&&b>c,decoy:(a,b,c)=>a.charCodeAt(0)-b.charCodeAt(0)===1&&b.charCodeAt(0)-c.charCodeAt(0)===1,decoyDesc:"counting straight down (like F·E·D)",ex:[["F","E","D"],["Z","Y","X"],["P","O","N"]]},
+{type:"let",desc:"Consonant, vowel, consonant — in that pattern.",pred:(a,b,c)=>!isVow(a)&&isVow(b)&&!isVow(c),decoy:(a,b,c)=>WORD3.has((a+b+c).toLowerCase()),decoyDesc:"they spell a real word",ex:[["P","A","N"],["S","I","T"],["H","U","G"]]},
+/* ---------- words ---------- */
+{type:"word",desc:"The word contains a double letter (the same letter twice in a row).",pred:w=>/(.)\1/.test(w),decoy:w=>w.includes("ee"),decoyDesc:"contains “ee”",ex:["cheese","sleep","coffee"]},
+{type:"word",desc:"The word starts and ends with the same letter.",pred:w=>w[0]===w[w.length-1],decoy:w=>w===[...w].reverse().join(""),decoyDesc:"reads the same backwards (a palindrome)",ex:["level","radar","rotor"]},
+{type:"word",desc:"The word has at least 3 vowels.",pred:w=>nVow(w)>=3,decoy:w=>/[aeiou]{2}/.test(w),decoyDesc:"has two vowels in a row",ex:["audio","ocean","beauty"]},
+{type:"word",desc:"The word has exactly 5 letters.",pred:w=>w.length===5,decoy:w=>w.length===5&&!isVow(w[0]),decoyDesc:"five letters starting with a consonant",ex:["table","house","grape"]},
+{type:"word",desc:"The word contains the letter R.",pred:w=>w.includes("r"),decoy:w=>w[0]==="r",decoyDesc:"starts with R",ex:["river","rock","rain"]},
+{type:"word",desc:"No letter appears twice — all the word's letters are different.",pred:w=>new Set(w).size===w.length,decoy:w=>nVow(w)===1,decoyDesc:"has exactly one vowel",ex:["jump","fish","gift"]},
+{type:"word",desc:"The first letter comes earlier in the alphabet than the last letter.",pred:w=>w[0]<w[w.length-1],decoy:w=>"abc".includes(w[0]),decoyDesc:"starts with A, B, or C",ex:["apple","bird","cloud"]},
+{type:"word",desc:"The word has exactly 2 vowels.",pred:w=>nVow(w)===2,decoy:w=>/(.)\1/.test(w),decoyDesc:"contains a double letter",ex:["moon","book","door"]},
+{type:"word",desc:"The word has an odd number of letters.",pred:w=>w.length%2===1,decoy:w=>w.length===5,decoyDesc:"exactly five letters",ex:["world","music","dance"]},
+{type:"word",desc:"The word contains no letter E.",pred:w=>!w.includes("e"),decoy:w=>w.length<=4,decoyDesc:"a short word (four letters or fewer)",ex:["fish","rock","gym"]},
+{type:"word",desc:"The word's letters are in alphabetical order.",pred:w=>{for(let i=1;i<w.length;i++)if(w[i]<=w[i-1])return false;return true},decoy:w=>w.length===3&&w[1]>w[0]&&w[2]>w[1],decoyDesc:"three letters, in alphabetical order",ex:["act","dot","fit"]},
+{type:"word",desc:"The word starts with a vowel.",pred:w=>isVow(w[0]),decoy:w=>isVow(w[0])&&isVow(w[w.length-1]),decoyDesc:"starts AND ends with a vowel",ex:["area","idea","echo"]},
+/* ---------- emoji ---------- */
+{type:"emo",desc:"At least one of the three is an animal.",pred:(a,b,c)=>[a,b,c].some(e=>ANI.has(e)),decoy:(a,b,c)=>[a,b,c].every(e=>ANI.has(e)),decoyDesc:"all three animals",ex:[["🐶","🐱","🐟"],["🦁","🐸","🐶"],["🐱","🐱","🦁"]]},
+{type:"emo",desc:"All three are food.",pred:(a,b,c)=>[a,b,c].every(e=>FOODE.has(e)),decoy:(a,b,c)=>[a,b,c].every(e=>FOODE.has(e))&&new Set([a,b,c]).size===3,decoyDesc:"three different foods",ex:[["🍕","🍎","🍌"],["🍒","🥦","🍩"],["🍎","🍩","🍕"]]},
+{type:"emo",desc:"No two are the same — all three are different.",pred:(a,b,c)=>new Set([a,b,c]).size===3,decoy:(a,b,c)=>eCat(a)===eCat(b)&&eCat(b)===eCat(c),decoyDesc:"all three from the same family",ex:[["🐶","🐱","🦁"],["🍕","🍎","🍌"],["🌵","🌸","🌳"]]},
+{type:"emo",desc:"At least two of the three are identical.",pred:(a,b,c)=>new Set([a,b,c]).size<=2,decoy:(a,b,c)=>a===b&&b===c,decoyDesc:"all three identical",ex:[["🍕","🍕","🍕"],["🐸","🐸","🐸"],["⭐","⭐","⭐"]]},
+{type:"emo",desc:"At least one is something green (🐸 🥦 🌵 🌳).",pred:(a,b,c)=>[a,b,c].some(e=>GREENE.has(e)),decoy:(a,b,c)=>[a,b,c].includes("🐸"),decoyDesc:"contains the frog 🐸",ex:[["🐸","🍕","⭐"],["🐶","🐸","🍎"],["🐸","🐸","🌙"]]},
+{type:"emo",desc:"None of the three is food.",pred:(a,b,c)=>![a,b,c].some(e=>FOODE.has(e)),decoy:(a,b,c)=>[a,b,c].every(e=>ANI.has(e)),decoyDesc:"all three animals",ex:[["🐶","🐱","🦁"],["🐟","🐸","🐶"],["🦁","🦁","🐱"]]},
+{type:"emo",desc:"The first and last are the same.",pred:(a,b,c)=>a===c,decoy:(a,b,c)=>a===b&&b===c,decoyDesc:"all three identical",ex:[["🐶","🐶","🐶"],["🍎","🍎","🍎"],["😀","😀","😀"]]},
+{type:"emo",desc:"Exactly one of the three is an animal.",pred:(a,b,c)=>[a,b,c].filter(e=>ANI.has(e)).length===1,decoy:(a,b,c)=>ANI.has(a),decoyDesc:"an animal in the first slot",ex:[["🐶","🍕","⭐"],["🐱","🌵","🍎"],["🦁","😀","🍩"]]},
+{type:"emo",desc:"All three are from the same family (animals, foods, plants, faces, or objects).",pred:(a,b,c)=>eCat(a)===eCat(b)&&eCat(b)===eCat(c),decoy:(a,b,c)=>[a,b,c].every(e=>ANI.has(e)),decoyDesc:"all three animals",ex:[["🐶","🐱","🦁"],["🐟","🦁","🐸"],["🐱","🐶","🐟"]]},
+{type:"emo",desc:"At least one is a plant (🌵 🌸 🌳 🌻).",pred:(a,b,c)=>[a,b,c].some(e=>PLANTE.has(e)),decoy:(a,b,c)=>[a,b,c].includes("🌵"),decoyDesc:"contains the cactus 🌵",ex:[["🌵","🍕","🐶"],["😀","🌵","⭐"],["🌵","🌵","🍎"]]}
+];
+
+/* ==================== RNG / DAILY DRAW ==================== */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+const today=new Date();
+const dayKey=today.getFullYear()+"-"+String(today.getMonth()+1).padStart(2,"0")+"-"+String(today.getDate()).padStart(2,"0");
+const dayNum=Math.round((new Date(today.getFullYear(),today.getMonth(),today.getDate())-new Date(2026,6,6))/864e5); // 2026-07-06 = puzzle #1
+function seededPerm(n,seed){
+  const rnd=mulberry32(hashStr(seed));
+  const idx=Array.from({length:n},(_,i)=>i);
+  for(let i=n-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]]}
+  return idx;
+}
+const PERM=seededPerm(RULES.length,"hypothesis-v1");
+function dailyRuleIdx(){
+  if(dayNum===0)return 33; // launch day shipped with the 34-rule pool mid-day; keep №1 = "The biggest number is even."
+  const n=RULES.length;return PERM[((dayNum%n)+n)%n];
+}
+
+/* ==================== EXAM GENERATION ==================== */
+/* 8 items: ~3 traps (rule and decoy disagree), ~3 clean fits, ~2 clean breaks.
+   Labels always derive from pred, so they cannot be wrong. */
+function sampleItem(rule,rnd){
+  if(rule.type==="word")return WORDS[Math.floor(rnd()*WORDS.length)];
+  if(rule.type==="let")return[AZ[Math.floor(rnd()*26)],AZ[Math.floor(rnd()*26)],AZ[Math.floor(rnd()*26)]];
+  if(rule.type==="emo")return[PAL[Math.floor(rnd()*PAL.length)],PAL[Math.floor(rnd()*PAL.length)],PAL[Math.floor(rnd()*PAL.length)]];
+  return[1+Math.floor(rnd()*99),1+Math.floor(rnd()*99),1+Math.floor(rnd()*99)];
+}
+const applyP=(f,it)=>Array.isArray(it)?!!f(...it):!!f(it);
+const keyOf=it=>Array.isArray(it)?it.join(","):it;
+function genExam(rule,rnd){
+  const seen=new Set(), traps=[],fits=[],nofits=[];
+  rule.ex.forEach(e=>seen.add(keyOf(e))); // never re-serve a specimen as an exam item
+  for(let i=0;i<80000&&(traps.length<3||fits.length<3||nofits.length<2);i++){
+    const t=sampleItem(rule,rnd);
+    if(seen.has(keyOf(t)))continue;
+    const p=applyP(rule.pred,t),d=applyP(rule.decoy,t);
+    if(p!==d){if(traps.length<3){traps.push({t,fits:p,trap:true});seen.add(keyOf(t))}continue}
+    if(p){if(fits.length<3){fits.push({t,fits:true,trap:false});seen.add(keyOf(t))}continue}
+    if(nofits.length<2){nofits.push({t,fits:false,trap:false});seen.add(keyOf(t))}
+  }
+  let items=[...traps,...fits,...nofits];
+  // safety fill to 8 with anything unseen
+  for(let i=0;i<80000&&items.length<8;i++){
+    const t=sampleItem(rule,rnd);
+    if(seen.has(keyOf(t)))continue;seen.add(keyOf(t));
+    items.push({t,fits:applyP(rule.pred,t),trap:applyP(rule.pred,t)!==applyP(rule.decoy,t)});
+  }
+  for(let i=items.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[items[i],items[j]]=[items[j],items[i]]}
+  return items.slice(0,8);
+}
+
+/* ==================== STATE ==================== */
+const MAX_PROBES=12, EXAM_N=8;
+let rule=null,exam=[],probes=[],answers=[],examI=0;
+
+/* ==================== HELPERS ==================== */
+const $=id=>document.getElementById(id);
+function fmtTrip(t){return Array.isArray(t)?t.join(" · "):String(t)}
+
+/* ==================== BENCH (per-domain input) ==================== */
+let tray=[];
+function paintTray(){[0,1,2].forEach(i=>$("slot"+i).textContent=tray[i]||"")}
+function setupBench(){
+  const t=rule.type;
+  $("emojibench").classList.toggle("hidden",t!=="emo");
+  $("benchinputs").classList.toggle("hidden",t==="emo");
+  $("benchlbl").textContent=t==="word"?"Lab bench — test any word":t==="emo"?"Lab bench — build a triple, then test":"Lab bench — test a triple";
+  const ins=["n1","n2","n3"].map(id=>$(id));
+  ins.forEach(i=>{i.value=""});
+  if(t==="word"){ins[0].type="text";ins[0].inputMode="text";ins[0].placeholder="type a word…";ins[0].maxLength=12;ins[1].classList.add("hidden");ins[2].classList.add("hidden")}
+  else if(t==="let"){ins.forEach(i=>{i.type="text";i.inputMode="text";i.placeholder="?";i.maxLength=1;i.classList.remove("hidden")})}
+  else{ins.forEach(i=>{i.type="number";i.inputMode="numeric";i.placeholder="?";i.removeAttribute("maxlength");i.classList.remove("hidden")})}
+  tray=[];
+  if(t==="emo"){
+    paintTray();
+    $("palette").innerHTML="";
+    PAL.forEach(e=>{
+      const b=document.createElement("button");b.type="button";b.className="pal";b.textContent=e;
+      b.addEventListener("click",()=>{if(tray.length<3&&probes.length<MAX_PROBES){tray.push(e);paintTray()}});
+      $("palette").appendChild(b);
+    });
+  }
+  $("testbtn").disabled=false;$("testbtn2").disabled=false;
+}
+function readItem(){
+  const t=rule.type;
+  if(t==="emo"){if(tray.length!==3){$("benchwarn").textContent="pick 3 emoji";return null}return tray.slice()}
+  if(t==="word"){const w=$("n1").value.trim().toLowerCase();if(!/^[a-z]{2,12}$/.test(w)){$("benchwarn").textContent="one word, letters only";return null}return w}
+  if(t==="let"){const vs=["n1","n2","n3"].map(id=>$(id).value.trim().toUpperCase());if(vs.some(v=>!/^[A-Z]$/.test(v))){$("benchwarn").textContent="single letters A–Z";return null}return vs}
+  const vals=["n1","n2","n3"].map(id=>parseInt($(id).value,10));
+  if(vals.some(v=>!Number.isInteger(v)||v<1||v>99)){$("benchwarn").textContent="numbers 1–99 only";return null}
+  return vals;
+}
+
+/* ==================== FLOW ==================== */
+function startGame(forceIdx){
+  // one flat puzzle per day; forceIdx exists only so the test harness can exercise every domain
+  const idx=forceIdx===undefined?dailyRuleIdx():forceIdx;
+  const seed=forceIdx===undefined?dayKey+"-exam":dayKey+"-forced"+forceIdx;
+  rule=RULES[idx];
+  exam=genExam(rule,mulberry32(hashStr(seed)));
+  probes=[];answers=[];examI=0;
+  setupBench();
+  $("specimens").innerHTML=rule.ex.map((t,i)=>
+    `<div class="spec" data-tag="EXHIBIT ${"ABC"[i]}"><div class="trip">${fmtTrip(t)}</div><div class="lab">✓ fits the rule</div></div>`).join("");
+  $("log").innerHTML='<div class="logempty" id="logempty">Nothing tested yet. Most people only test triples they expect to FIT.<br>Real scientists try to break their own theory.</div>';
+  $("probesleft").textContent=MAX_PROBES+" experiments left";
+  $("benchwarn").textContent="";$("hypotext").value="";
+  ["n1","n2","n3"].forEach(id=>$(id).value="");
+  $("intro").classList.add("hidden");$("final").classList.add("hidden");
+  $("hypo").classList.add("hidden");$("exam").classList.add("hidden");
+  $("lab").classList.remove("hidden");
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+function runProbe(){
+  if(probes.length>=MAX_PROBES)return;
+  const item=readItem();
+  if(item===null)return;
+  $("benchwarn").textContent="";
+  const fits=applyP(rule.pred,item);
+  probes.push({t:item,fits});
+  const le=$("logempty");if(le)le.remove();
+  const row=document.createElement("div");row.className="logrow";
+  const fb=fits?"f":"b";
+  row.innerHTML=`<span class="idx">${String(probes.length).padStart(2,"0")}</span><span class="mk ${fb}">${fits?"✓":"✗"}</span><span class="trip ${fb}">${fmtTrip(item)}</span><span class="res ${fb}">${fits?"FITS":"BREAKS"}</span>`;
+  $("log").appendChild(row);
+  const left=MAX_PROBES-probes.length;
+  $("probesleft").textContent=left+" experiment"+(left===1?"":"s")+" left";
+  if(left===0){$("testbtn").disabled=true;$("testbtn2").disabled=true;$("benchwarn").textContent="bench closed — exam time"}
+  tray=[];if(rule.type==="emo")paintTray();
+  ["n1","n2","n3"].forEach(id=>$(id).value="");
+  if(rule.type!=="emo")$("n1").focus();
+}
+function showExamItem(){
+  $("examno").textContent=examI+1;
+  $("examtrip").textContent=fmtTrip(exam[examI].t);
+  $("examtrip").classList.toggle("word",typeof exam[examI].t==="string");
+  $("dots").innerHTML=exam.map((_,i)=>`<span class="dot ${i<examI?"done":i===examI?"cur":""}"></span>`).join("");
+}
+function answerExam(saysFits){
+  answers.push(saysFits);
+  examI++;
+  if(examI>=EXAM_N)return reveal();
+  showExamItem();
+}
+
+/* ==================== REVEAL ==================== */
+function reveal(){
+  $("exam").classList.add("hidden");$("final").classList.remove("hidden");
+  const score=answers.reduce((s,a,i)=>s+(a===exam[i].fits?1:0),0);
+  const stamp=$("stamp");
+  stamp.textContent=score+"/8";
+  stamp.className="stamp "+(score===8?"good":score>=6?"mid":"bad");
+  $("therule").innerHTML=`The rule: <b>${rule.desc}</b>`;
+  const hypo=$("hypotext").value.trim();
+  $("yourhypo").innerHTML=hypo?`Your hypothesis: &ldquo;${hypo.replace(/</g,"&lt;")}&rdquo;`:"";
+  $("examrows").innerHTML=exam.map((e,i)=>{
+    const ok=answers[i]===e.fits;
+    return `<div class="examrow"><span class="res ${ok?"h":"m"}">${ok?"✓":"✗"}</span><span class="trip">${fmtTrip(e.t)}</span>${e.trap?'<span class="trapmark">⚠ TRAP</span>':""}<span class="truth">${e.fits?"fits":"breaks"}${ok?"":" — you said "+(answers[i]?"fits":"breaks")}</span></div>`;
+  }).join("");
+  /* --- lab report: grade the epistemics --- */
+  const nB=probes.filter(p=>!p.fits).length, nP=probes.length;
+  const trapItems=exam.map((e,i)=>({e,i})).filter(x=>x.e.trap);
+  const decoyMatches=trapItems.filter(x=>answers[x.i]===applyP(rule.decoy,x.e.t)).length;
+  let rep="";
+  rep+=`<p>You ran <b>${nP}</b> experiment${nP===1?"":"s"}; <b>${nB}</b> came back BREAKS.</p>`;
+  if(nP===0)rep+=`<p><span class="badge">🎲 NO DATA</span> — you took the exam on vibes alone. Bold. Wrong, possibly, but bold.</p>`;
+  else if(nB===0)rep+=`<p><span class="badge" style="color:var(--verm)">⚠ CONFIRMATION BIAS</span> — every triple you tested was one you expected to fit. You never once tried to break your own theory. This is exactly how Wason's subjects failed in 1960.</p>`;
+  else if(nB>=2)rep+=`<p><span class="badge" style="color:var(--good)">🔬 FALSIFIER</span> — you deliberately tested triples that might break your theory. That&rsquo;s the actual scientific method. Karl Popper beams at you.</p>`;
+  if(decoyMatches>=2&&score<8)rep+=`<p>Your exam answers tracked a <b>stricter rule</b> than the real one — likely &ldquo;${rule.decoyDesc}&rdquo;.</p>`;
+  if(score===8)rep+=`<p>Perfect classification. The rule had nowhere to hide.</p>`;
+  $("reportbody").innerHTML=rep;
+  saveDaily(score,answers.map((a,i)=>a===exam[i].fits?"✓":"✗").join(""),buildShareTxt());
+  updateStreakLine();
+  $("nextrule").textContent="a new rule drops at midnight — "+countdownStr();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+/* ==================== PERSISTENCE / SHARE ==================== */
+function countdownStr(){
+  const next=new Date(today.getFullYear(),today.getMonth(),today.getDate()+1);
+  const mins=Math.max(0,Math.round((next-new Date())/60000));
+  return Math.floor(mins/60)+"h "+String(mins%60).padStart(2,"0")+"m";
+}
+function buildShareTxt(){
+  const score=answers.reduce((s,a,i)=>s+(a===exam[i].fits?1:0),0);
+  const marks=answers.map((a,i)=>a===exam[i].fits?"✓":"✗").join("");
+  const nB=probes.filter(p=>!p.fits).length;
+  const badge=probes.length&&nB===0?" 🙈":nB>=2?" 🔬":"";
+  return `Hypothesis #${dayNum+1}\n${marks} ${score}/8 · ${probes.length} experiments${badge}\nhttps://aella.lol/hypothesis`;
+}
+function saveDaily(score,marks,shareTxt){
+  try{
+    const s=JSON.parse(localStorage.hypothesis||"{}");
+    if(s.last!==dayKey){
+      const yest=new Date(today.getTime()-864e5);
+      const yKey=yest.getFullYear()+"-"+String(yest.getMonth()+1).padStart(2,"0")+"-"+String(yest.getDate()).padStart(2,"0");
+      s.streak=(s.last===yKey?(s.streak||0):0)+1;
+      s.last=dayKey;s.score=score;s.marks=marks;s.share=shareTxt;
+      localStorage.hypothesis=JSON.stringify(s);
+    }
+  }catch(e){}
+}
+function showDone(){
+  let s={};try{s=JSON.parse(localStorage.hypothesis||"{}")}catch(e){}
+  if(s.last!==dayKey)return;
+  $("donebox").classList.remove("hidden");
+  $("startbtn").classList.add("hidden");
+  $("donestamp").textContent="✓ №"+(dayNum+1)+" COMPLETE";
+  $("donemarks").textContent=s.marks||"";
+  $("donetext").innerHTML="You cracked today&rsquo;s rule at <b>"+(s.score??"?")+"/8</b>."+(s.streak>1?" Streak: "+s.streak+"🔥.":"")+"<br>A new rule drops at midnight — "+countdownStr()+".";
+}
+function playedToday(){try{return JSON.parse(localStorage.hypothesis||"{}").last===dayKey}catch(e){return false}}
+function updateStreakLine(){
+  try{const s=JSON.parse(localStorage.hypothesis||"{}");
+    if(s.streak)$("streak").textContent="streak "+s.streak+"🔥";
+  }catch(e){}
+}
+function copyShare(txt,noteId){
+  (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(
+    ()=>{$(noteId).textContent="copied — go paste it somewhere fun"},
+    ()=>{$(noteId).textContent=txt}
+  );
+}
+function share(){copyShare(buildShareTxt(),"sharenote")}
+
+/* ==================== INIT ==================== */
+$("edition").textContent="Daily puzzle · №"+(dayNum+1)+" · "+dayKey;
+updateStreakLine();
+$("startbtn").addEventListener("click",()=>startGame());
+$("testbtn").addEventListener("click",runProbe);
+["n1","n2","n3"].forEach((id,i)=>{
+  $(id).addEventListener("keydown",e=>{if(e.key==="Enter")runProbe()});
+  $(id).addEventListener("input",()=>{
+    if(!rule||rule.type==="word")return; // single input, no auto-advance
+    const need=rule.type==="let"?1:2;
+    if($(id).value.length>=need&&i<2)$(["n1","n2","n3"][i+1]).focus();
+  });
+});
+$("testbtn2").addEventListener("click",runProbe);
+$("delbtn").addEventListener("click",()=>{tray.pop();paintTray()});
+$("exambtn").addEventListener("click",()=>{$("lab").classList.add("hidden");$("hypo").classList.remove("hidden")});
+$("backbtn").addEventListener("click",()=>{$("hypo").classList.add("hidden");$("lab").classList.remove("hidden")});
+$("beginexam").addEventListener("click",()=>{$("hypo").classList.add("hidden");$("exam").classList.remove("hidden");showExamItem()});
+$("fitsbtn").addEventListener("click",()=>answerExam(true));
+$("breaksbtn").addEventListener("click",()=>answerExam(false));
+$("sharebtn").addEventListener("click",share);
+$("doneshare").addEventListener("click",()=>{
+  let s={};try{s=JSON.parse(localStorage.hypothesis||"{}")}catch(e){}
+  if(s.share)copyShare(s.share,"donenote");
+});
+if(playedToday())showDone();
+</script>
+</body>
+</html>

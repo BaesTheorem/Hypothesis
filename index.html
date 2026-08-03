@@ -243,6 +243,32 @@ footer{
 }
 footer a{color:var(--ink-soft)}
 .hidden{display:none!important}
+
+/* ---------- archive ---------- */
+.archnote{font-family:var(--mono);font-size:11.5px;color:var(--ink-soft);line-height:1.7;margin-bottom:16px}
+.archlist{border-top:1px solid rgba(29,48,64,.28)}
+.archrow{
+  display:flex;align-items:center;gap:9px;
+  width:100%;text-align:left;text-transform:none;letter-spacing:0;font-weight:400;
+  font-family:var(--serif);font-size:15px;
+  background:transparent;color:var(--ink);border:none;
+  border-bottom:1px solid rgba(29,48,64,.14);
+  box-shadow:none;padding:10px 3px;
+}
+.archrow:hover{background:var(--paper-hi)}
+.archrow:active{transform:none;box-shadow:none}
+.archrow .no{font-family:var(--mono);font-size:12px;font-weight:700;color:var(--ink-faint);min-width:36px}
+.archrow.today .no{color:var(--verm)}
+.archrow .dom{
+  font-family:var(--mono);font-size:9px;letter-spacing:.11em;text-transform:uppercase;
+  color:var(--ink-soft);border:1px solid var(--band);padding:2px 5px;min-width:62px;text-align:center;
+}
+.archrow .txt{flex:1;font-size:14px;line-height:1.35}
+.archrow .txt.unseen{color:var(--ink-faint);font-style:italic}
+.archrow .res{font-family:var(--mono);font-size:11px;letter-spacing:.05em;color:var(--good);white-space:nowrap}
+.archrow .res.none{color:var(--ink-faint)}
+.archrow.today .res{color:var(--verm)}
+.archbtn{margin-top:12px}
 </style>
 </head>
 <body>
@@ -267,6 +293,7 @@ footer a{color:var(--ink-soft)}
       <p>When you think you&rsquo;ve cracked it, take the exam: judge <span class="k">8 cases</span> as to whether they fit or break, and you&rsquo;ll be told if you have cracked it or not.</p>
     </div>
     <button id="startbtn" class="startbtn">Enter the lab →</button>
+    <button id="archbtn" class="ghost archbtn">Browse all 66 puzzles</button>
   </section>
 
   <!-- lab -->
@@ -334,10 +361,18 @@ footer a{color:var(--ink-soft)}
         <h3>Lab report</h3>
         <div id="reportbody"></div>
       </div>
-      <div class="btnrow"><button id="sharebtn">Copy score to share</button></div>
+      <div class="btnrow"><button id="sharebtn">Copy score to share</button><button id="finarch" class="ghost">All puzzles</button></div>
       <div class="sharenote" id="sharenote"></div>
       <div class="nextrule" id="nextrule"></div>
     </div>
+  </section>
+
+  <!-- archive -->
+  <section id="archive" class="hidden">
+    <div class="seclbl">The full catalogue</div>
+    <div class="archnote" id="archnote"></div>
+    <div class="archlist" id="archlist"></div>
+    <div class="btnrow"><button id="archback" class="ghost">← Back</button></div>
   </section>
 
   <footer>
@@ -553,7 +588,9 @@ function readItem(){
 function startGame(forceIdx){
   // one flat puzzle per day; forceIdx exists only so the test harness can exercise every domain
   const idx=forceIdx===undefined?dailyRuleIdx():forceIdx;
-  const seed=forceIdx===undefined?dayKey+"-exam":dayKey+"-forced"+forceIdx;
+  archiveIdx=forceIdx===undefined?null:forceIdx;
+  // archive exams are seeded per-puzzle, not per-day, so a recorded score stays reproducible
+  const seed=forceIdx===undefined?dayKey+"-exam":"archive-"+forceIdx;
   rule=RULES[idx];
   exam=genExam(rule,mulberry32(hashStr(seed)));
   probes=[];answers=[];examI=0;
@@ -564,7 +601,7 @@ function startGame(forceIdx){
   $("probesleft").textContent=MAX_PROBES+" experiments left";
   $("benchwarn").textContent="";$("hypotext").value="";
   ["n1","n2","n3"].forEach(id=>$(id).value="");
-  $("intro").classList.add("hidden");$("final").classList.add("hidden");
+  $("intro").classList.add("hidden");$("final").classList.add("hidden");$("archive").classList.add("hidden");
   $("hypo").classList.add("hidden");$("exam").classList.add("hidden");
   $("lab").classList.remove("hidden");
   window.scrollTo({top:0,behavior:"smooth"});
@@ -627,9 +664,15 @@ function reveal(){
   if(decoyMatches>=2&&score<8)rep+=`<p>Your exam answers tracked a <b>stricter rule</b> than the real one — likely &ldquo;${rule.decoyDesc}&rdquo;.</p>`;
   if(score===8)rep+=`<p>Perfect classification. The rule had nowhere to hide.</p>`;
   $("reportbody").innerHTML=rep;
-  saveDaily(score,answers.map((a,i)=>a===exam[i].fits?"✓":"✗").join(""),buildShareTxt());
-  updateStreakLine();
-  $("nextrule").textContent="a new rule drops at midnight — "+countdownStr();
+  const marks=answers.map((a,i)=>a===exam[i].fits?"✓":"✗").join("");
+  if(archiveIdx===null){
+    saveDaily(score,marks,buildShareTxt());
+    updateStreakLine();
+    $("nextrule").textContent="a new rule drops at midnight — "+countdownStr();
+  }else{
+    saveArchive(archiveIdx,score,marks);
+    $("nextrule").textContent="archive puzzle №"+archNo(archiveIdx)+" — your daily streak is untouched";
+  }
   window.scrollTo({top:0,behavior:"smooth"});
 }
 
@@ -644,7 +687,7 @@ function buildShareTxt(){
   const marks=answers.map((a,i)=>a===exam[i].fits?"✓":"✗").join("");
   const nB=probes.filter(p=>!p.fits).length;
   const badge=probes.length&&nB===0?" 🙈":nB>=2?" 🔬":"";
-  return `Hypothesis #${dayNum+1}\n${marks} ${score}/8 · ${probes.length} experiments${badge}`;
+  return `Hypothesis #${archiveIdx===null?dayNum+1:archNo(archiveIdx)}\n${marks} ${score}/8 · ${probes.length} experiments${badge}`;
 }
 function saveDaily(score,marks,shareTxt){
   try{
@@ -681,6 +724,55 @@ function copyShare(txt,noteId){
 }
 function share(){copyShare(buildShareTxt(),"sharenote")}
 
+/* ==================== ARCHIVE ==================== */
+/* PERM visits all 66 rules before repeating, so puzzles №1–№66 are the whole deck.
+   A rule's description is withheld until you've actually sat that puzzle's exam. */
+const DOMLBL={num:"numbers",let:"letters",word:"words",emo:"emoji"};
+let archiveIdx=null;   // null while playing today's puzzle
+const esc=s=>s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+function archNo(idx){const n=RULES.length;for(let d=0;d<n;d++)if(PERM[d%n]===idx)return d+1;return null}
+function archRecords(){try{return JSON.parse(localStorage.hypothesis||"{}").arch||{}}catch(e){return{}}}
+function saveArchive(idx,score,marks){
+  try{
+    const s=JSON.parse(localStorage.hypothesis||"{}");
+    s.arch=s.arch||{};
+    const prev=s.arch[idx];
+    if(!prev||score>prev.score)s.arch[idx]={score,marks};   // keep your best
+    localStorage.hypothesis=JSON.stringify(s);
+  }catch(e){}
+}
+function renderArchive(){
+  const rec=archRecords(),n=RULES.length,todayIdx=dailyRuleIdx();
+  const cracked=Object.keys(rec).length+(playedToday()&&!rec[todayIdx]?1:0);
+  $("archnote").innerHTML="Every rule in the deck, in the order it comes up. A rule stays hidden "+
+    "until you&rsquo;ve sat its exam — <b>"+cracked+" of "+n+"</b> revealed. "+
+    "Replaying from here never touches your daily streak.";
+  const rows=[];
+  for(let d=0;d<n;d++){
+    const idx=PERM[d%n],r=RULES[idx],isToday=idx===todayIdx;
+    const got=rec[idx]||(isToday&&playedToday()?dailyRecord():null);
+    rows.push(
+      '<button class="archrow'+(isToday?" today":"")+'" data-idx="'+idx+'">'+
+        '<span class="no">№'+(d+1)+'</span>'+
+        '<span class="dom">'+DOMLBL[r.type||"num"]+'</span>'+
+        '<span class="txt'+(got?"":" unseen")+'">'+(got?esc(r.desc):"not yet cracked")+'</span>'+
+        '<span class="res'+(got?"":" none")+'">'+(got?got.score+"/8":isToday?"today":"—")+'</span>'+
+      '</button>');
+  }
+  $("archlist").innerHTML=rows.join("");
+  $("archlist").querySelectorAll(".archrow").forEach(b=>b.addEventListener("click",()=>{
+    const i=+b.dataset.idx;
+    startGame(i===dailyRuleIdx()?undefined:i);   // today's row plays the real daily
+  }));
+}
+function dailyRecord(){try{const s=JSON.parse(localStorage.hypothesis||"{}");return s.last===dayKey?{score:s.score,marks:s.marks}:null}catch(e){return null}}
+function showArchive(){
+  renderArchive();
+  ["intro","lab","hypo","exam","final"].forEach(id=>$(id).classList.add("hidden"));
+  $("archive").classList.remove("hidden");
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
 /* ==================== INIT ==================== */
 $("edition").textContent="Daily puzzle · №"+(dayNum+1)+" · "+dayKey;
 updateStreakLine();
@@ -706,6 +798,9 @@ $("doneshare").addEventListener("click",()=>{
   let s={};try{s=JSON.parse(localStorage.hypothesis||"{}")}catch(e){}
   if(s.share)copyShare(s.share,"donenote");
 });
+$("archbtn").addEventListener("click",showArchive);
+$("finarch").addEventListener("click",showArchive);
+$("archback").addEventListener("click",()=>{$("archive").classList.add("hidden");$("intro").classList.remove("hidden")});
 if(playedToday())showDone();
 </script>
 </body>

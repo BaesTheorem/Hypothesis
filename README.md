@@ -92,6 +92,16 @@ Design notes, since these were the decisions worth making:
 The underlying `startGame(n)` console hook the original author left in for their own testing
 still works, if you'd rather jump straight to rule index `n` (0–65).
 
+### 5. Clickable masthead (new)
+
+The title block is a home control. It carries button semantics and a focus ring, so it
+works from the keyboard as well as the mouse.
+
+It asks before it throws work away: leaving from the middle of a run with experiments or
+exam answers on the board prompts first, and cancelling leaves the lab exactly as it was.
+Leaving from a clean bench, the archive, or a finished game just goes, with no prompt for
+nothing.
+
 ## Verified
 
 Rendered under Playwright with every non-`file://` request hard-blocked, so a missed
@@ -104,3 +114,6 @@ dependency would fail the test rather than silently load from the network:
   Confirmed the check is real by re-running it after solving one, where it correctly finds
   the single revealed description.
 - Completing an archive puzzle writes `arch` and leaves the daily streak keys untouched.
+- Masthead returns home from the archive, a clean bench, and a finished game; prompts only
+  when a run is in progress; cancelling the prompt preserves the lab log; reachable and
+  activatable by keyboard.

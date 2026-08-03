@@ -244,6 +244,11 @@ footer{
 footer a{color:var(--ink-soft)}
 .hidden{display:none!important}
 
+/* ---------- clickable masthead ---------- */
+header{cursor:pointer}
+header:hover h1 .q{opacity:.55}
+header:focus-visible{outline:2px solid var(--verm);outline-offset:4px}
+
 /* ---------- archive ---------- */
 .archnote{font-family:var(--mono);font-size:11.5px;color:var(--ink-soft);line-height:1.7;margin-bottom:16px}
 .archlist{border-top:1px solid rgba(29,48,64,.28)}
@@ -273,7 +278,7 @@ footer a{color:var(--ink-soft)}
 </head>
 <body>
 <div class="sheet">
-  <header>
+  <header id="home" role="button" tabindex="0" aria-label="Back to the start" title="Back to the start">
     <h1>HYPOTHESIS<span class="q">?</span></h1>
     <div class="tagline">a game of secret rules &amp; scientific method</div>
   </header>
@@ -724,6 +729,18 @@ function copyShare(txt,noteId){
 }
 function share(){copyShare(buildShareTxt(),"sharenote")}
 
+/* ==================== HOME ==================== */
+function goHome(){
+  const mid=["lab","hypo","exam"].some(id=>!$(id).classList.contains("hidden"));
+  // bail out only costs you something if there is a run in progress worth losing
+  if(mid&&(probes.length||answers.length)&&
+     !confirm("Leave this puzzle? Its lab log and exam answers will be cleared."))return;
+  ["lab","hypo","exam","final","archive"].forEach(id=>$(id).classList.add("hidden"));
+  $("intro").classList.remove("hidden");
+  if(playedToday())showDone();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
 /* ==================== ARCHIVE ==================== */
 /* PERM visits all 66 rules before repeating, so puzzles №1–№66 are the whole deck.
    A rule's description is withheld until you've actually sat that puzzle's exam. */
@@ -798,6 +815,8 @@ $("doneshare").addEventListener("click",()=>{
   let s={};try{s=JSON.parse(localStorage.hypothesis||"{}")}catch(e){}
   if(s.share)copyShare(s.share,"donenote");
 });
+$("home").addEventListener("click",goHome);
+$("home").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();goHome()}});
 $("archbtn").addEventListener("click",showArchive);
 $("finarch").addEventListener("click",showArchive);
 $("archback").addEventListener("click",()=>{$("archive").classList.add("hidden");$("intro").classList.remove("hidden")});

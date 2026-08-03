@@ -245,7 +245,7 @@ footer a{color:var(--ink-soft)}
 .hidden{display:none!important}
 </style>
 </head>
-<body><div id="slutconBanner" style="position:relative;z-index:9998;background:#ff2d8e;color:#fff;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:13px;font-weight:600;text-align:center;padding:8px 14px;line-height:1.4"><a href="https://slutcon.com" target="_blank" rel="noopener" style="color:#fff;text-decoration:underline;text-underline-offset:2px">come to slutcon</a><button aria-label="Dismiss" style="display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;margin-left:10px;background:rgba(0,0,0,.2);border:0;color:#fff;width:22px;height:22px;border-radius:50%;font-size:16px;line-height:1;cursor:pointer;padding:0" onclick="try{localStorage.setItem('slutcon_banner_v1','1')}catch(e){}var b=document.getElementById('slutconBanner');if(b)b.remove();">&times;</button></div><script>try{if(localStorage.getItem('slutcon_banner_v1')){var _b=document.getElementById('slutconBanner');if(_b)_b.remove();}}catch(e){}</script>
+<body>
 <div class="sheet">
   <header>
     <h1>HYPOTHESIS<span class="q">?</span></h1>
@@ -263,9 +263,8 @@ footer a{color:var(--ink-soft)}
       <div class="sharenote" id="donenote"></div>
     </div>
     <div class="rules">
-      <p>There is a <b>secret rule</b>. Some days it governs triples of numbers (1&ndash;99), some days letters or emoji &mdash; some days single words. You get three specimens that <b>fit the rule</b> &mdash; and a lab bench to test anything you can dream up.</p>
-      <p>When you think you&rsquo;ve cracked it, take the exam: judge <span class="k">8 unseen cases</span>, fits or breaks. No feedback until the end.</p>
-      <p>A warning from 1960: the rule is almost always <b>simpler than it looks</b>. The specimens are chosen to mislead you &mdash; and testing only triples you expect to <i>fit</i> is how everyone fails.</p>
+      <p>There is a <b>secret rule</b>. It may govern triples of numbers (1&ndash;99), letters or emoji, some days single words. You get three specimens that <b>fit the rule</b>, and a lab bench to test any combination of this data.</p>
+      <p>When you think you&rsquo;ve cracked it, take the exam: judge <span class="k">8 cases</span> as to whether they fit or break, and you&rsquo;ll be told if you have cracked it or not.</p>
     </div>
     <button id="startbtn" class="startbtn">Enter the lab →</button>
   </section>
@@ -343,7 +342,7 @@ footer a{color:var(--ink-soft)}
 
   <footer>
     After Peter Wason&rsquo;s 1960 &ldquo;2-4-6&rdquo; experiment, in which almost everyone<br>
-    confidently announced the wrong rule · <a href="/">more games &amp; surveys at aella.lol</a>
+    confidently announced the wrong rule
   </footer>
 </div>
 
@@ -645,7 +644,7 @@ function buildShareTxt(){
   const marks=answers.map((a,i)=>a===exam[i].fits?"✓":"✗").join("");
   const nB=probes.filter(p=>!p.fits).length;
   const badge=probes.length&&nB===0?" 🙈":nB>=2?" 🔬":"";
-  return `Hypothesis #${dayNum+1}\n${marks} ${score}/8 · ${probes.length} experiments${badge}\nhttps://aella.lol/hypothesis`;
+  return `Hypothesis #${dayNum+1}\n${marks} ${score}/8 · ${probes.length} experiments${badge}`;
 }
 function saveDaily(score,marks,shareTxt){
   try{

@@ -4,8 +4,7 @@ Offline copy of <https://aella.lol/hypothesis>, a daily puzzle game based on Pet
 1960 "2-4-6" experiment. Mirrored 2026-08-02.
 
 **Not my work.** The game, the rule set, and the design are the original author's. This copy
-is shared with her permission: the point of a de-branded build is to reach people who'd
-bounce off the branding on the original site, so the game page carries no links back to it.
+is shared to reach people who'd bounce off the branding on the original site, so the game page carries no links back to it.
 
 Her code, not mine, so there's no license file here and nothing in this repo is mine to
 relicense. The archive UI described below is the only part I wrote.

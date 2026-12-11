@@ -721,7 +721,9 @@ function updateStreakLine(){
     if(s.streak)$("streak").textContent="streak "+s.streak+"🔥";
   }catch(e){}
 }
+const SITE_URL="https://baestheorem.github.io/Hypothesis/";
 function copyShare(txt,noteId){
+  if(!txt.includes(SITE_URL))txt+="\n"+SITE_URL;
   (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(
     ()=>{$(noteId).textContent="copied — go paste it somewhere fun"},
     ()=>{$(noteId).textContent=txt}

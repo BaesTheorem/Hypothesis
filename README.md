@@ -57,9 +57,10 @@ The `fonts.googleapis.com` stylesheet link now points at `fonts/fonts.css`, and 
 
 ### 2. Third-party branding removed
 
-The promo banner, the footer link back to the origin site, and the URL appended to the
-share string are all gone. The Peter Wason credit stays, since that attributes the actual
-experiment the game is built on.
+The promo banner, the footer link back to the origin site, and the origin URL appended to
+the share string are all gone. The share string now ends with this build's own address,
+https://baestheorem.github.io/Hypothesis/. The Peter Wason credit stays, since that
+attributes the actual experiment the game is built on.
 
 ### 3. Rewritten intro copy
 
